@@ -16,7 +16,7 @@ START = time.time()
 
 intents = discord.Intents.default()
 intents.message_content = True            # switch this on in the developer portal: Bot -> Privileged Gateway Intents
-bot = commands.Bot(command_prefix="!atlas-unused ", intents=intents, help_command=None)
+bot = commands.Bot(command_prefix="!atlas-unused ", intents=intents, help_command=None, activity=discord.CustomActivity("Exploring the world 🌍"))
 guild_locks = {}
 busy_channels = set()                      # channels with a duel or quiz running
 
@@ -74,11 +74,11 @@ async def on_message(m):
         state = {"letter": g["letter"], "used": db.used_set(m.guild.id), "last_user": g["last_user"]}
         ok, why = judge(state, m.author.id, text, True)       # cheap checks first, so only fitting words are looked up online
         if not ok:
-            return await refuse(m, why, g)
+            return await refuse(m, why, g["letter"])
         valid = await geo.is_place(text)
         ok, why = judge(state, m.author.id, text, valid)
         if not ok:
-            return await refuse(m, why, g)
+            return await refuse(m, why, g["letter"])
         name = BUILTIN.get(norm(text)) or text.strip().title()
         nxt = last_letter(name)
         db.q("insert or ignore into used values(?,?)", (m.guild.id, norm(text)), write=True)
@@ -91,15 +91,19 @@ async def on_message(m):
         await m.channel.send(embed=e)
 
 
-async def refuse(m, why, g):
+async def refuse(m, why, letter):
+    """A wrong move does not count: react with a cross and reply to that message, then remove the reply after 6 seconds."""
     if why == "unverified":
         await m.add_reaction("⚠️")
-        return await m.channel.send("I could not check that place right now, try again in a moment.", delete_after=6)
-    await m.add_reaction("❌")
-    msg = {"letter": f"It has to start with **{letter_text(g['letter'])}**.", "used": "That place was already used.",
-           "twice": "You can't go twice in a row, let someone else play.", "unknown": "I don't know that place."}.get(why)
+        return await m.reply("I could not check that place right now, try again in a moment.", delete_after=6, mention_author=False, fail_if_not_exists=False)
+    try:
+        await m.add_reaction("❌")
+    except discord.HTTPException:
+        pass
+    msg = {"letter": f"This place is invalid, it has to start with **{letter_text(letter)}**.", "used": "This place was already used.",
+           "twice": "You can't go twice in a row, let someone else play.", "unknown": "This place is invalid, I don't know it."}.get(why)
     if msg:
-        await m.channel.send(f"{m.author.mention} {msg}", delete_after=6)
+        await m.reply(msg, delete_after=6, mention_author=False, fail_if_not_exists=False)
 
 
 # ------------------------------------------------------------------ setup and info
@@ -240,12 +244,12 @@ class Accept(discord.ui.View):
 
 
 async def duel(ch, p1, p2):
-    """p2 = None means the bot plays. 30 seconds per move, a wrong place or a timeout loses. Returns the winner (user, or None for the bot)."""
+    """p2 = None means the bot plays. 20 seconds per move, a wrong place or a timeout loses. Returns the winner (user, or None for the bot)."""
     busy_channels.add(ch.id)
     used, letter, cur, order = set(), "", p1, [p1, p2]
     pool = dict(BUILTIN)
     try:
-        await ch.send(embed=emb("⚔️ Atlas duel", f"{p1.mention} starts. Type any place within **30 seconds**. A wrong place or a timeout loses.", BLUE))
+        await ch.send(embed=emb("⚔️ Atlas duel", f"{p1.mention} starts. Type any place within **20 seconds**. A wrong or used place does not count, you can try again. Running out of time loses.", BLUE))
         while True:
             other = order[1] if cur is order[0] else order[0]
             if cur is None:                                   # the bot's turn
@@ -258,7 +262,7 @@ async def duel(ch, p1, p2):
                 await ch.send(embed=emb(f"🤖 {pick}", f"{other.mention}, next place starts with **{letter.upper()}**", BLUE))
                 cur = other
                 continue
-            end = asyncio.get_event_loop().time() + 30
+            end = asyncio.get_event_loop().time() + 20
             while True:
                 left = end - asyncio.get_event_loop().time()
                 try:
@@ -277,12 +281,7 @@ async def duel(ch, p1, p2):
                     if cur is not None:
                         await ch.send(f"{cur.mention} your place starts with **{letter.upper()}**", delete_after=8)
                     break
-                await m.add_reaction("❌")
-                if why == "unverified":
-                    continue
-                await ch.send(embed=emb("🏁 Wrong place", f"{cur.mention} lost: " + {"letter": f"it has to start with {letter.upper()}", "used": "already used",
-                                                                                    "unknown": "not a place I know"}.get(why, "invalid") + f". {other.mention if other else 'I'} win!", RED))
-                return other
+                await refuse(m, why, letter)          # wrong or used: it does not count and the timer keeps running
     finally:
         busy_channels.discard(ch.id)
 
