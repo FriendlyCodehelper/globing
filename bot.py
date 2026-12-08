@@ -91,19 +91,30 @@ async def on_message(m):
         await m.channel.send(embed=e)
 
 
+async def say_to(m, text):
+    """Reply to the message and remove the reply after 6 seconds. If Discord refuses a reply (the bot may lack the Read Message History
+    permission), fall back to a normal message that mentions the player, and print the reason so it shows in the log."""
+    try:
+        return await m.reply(text, delete_after=6, mention_author=False, fail_if_not_exists=False)
+    except discord.HTTPException as e:
+        print(f"reply failed ({e.status} {e.code}): {e.text}", flush=True)
+    try:
+        return await m.channel.send(f"{m.author.mention} {text}", delete_after=6)
+    except discord.HTTPException as e:
+        print(f"send failed ({e.status} {e.code}): {e.text}. The bot needs Send Messages in this channel.", flush=True)
+
+
 async def refuse(m, why, letter):
     """A wrong move does not count: react with a cross and reply to that message, then remove the reply after 6 seconds."""
-    if why == "unverified":
-        await m.add_reaction("⚠️")
-        return await m.reply("I could not check that place right now, try again in a moment.", delete_after=6, mention_author=False, fail_if_not_exists=False)
     try:
-        await m.add_reaction("❌")
-    except discord.HTTPException:
-        pass
-    msg = {"letter": f"This place is invalid, it has to start with **{letter_text(letter)}**.", "used": "This place was already used.",
+        await m.add_reaction("⚠️" if why == "unverified" else "❌")
+    except discord.HTTPException as e:
+        print(f"reaction failed ({e.status} {e.code}): {e.text}", flush=True)
+    msg = {"unverified": "I could not check that place right now, try again in a moment.",
+           "letter": f"This place is invalid, it has to start with **{letter_text(letter)}**.", "used": "This place was already used.",
            "twice": "You can't go twice in a row, let someone else play.", "unknown": "This place is invalid, I don't know it."}.get(why)
     if msg:
-        await m.reply(msg, delete_after=6, mention_author=False, fail_if_not_exists=False)
+        await say_to(m, msg)
 
 
 # ------------------------------------------------------------------ setup and info
