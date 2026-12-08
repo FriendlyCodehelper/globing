@@ -9,9 +9,12 @@ from rules import norm, BUILTIN
 DEFAULT_UA = "GlobeAtlasDiscordBot/1.0 (https://github.com/FriendlyCodehelper/globing)"
 UA = (os.environ.get("GEO_USER_AGENT") or "").strip() or DEFAULT_UA      # an empty variable must not become an empty User-Agent
 PLACE_TYPES = {"country", "state", "region", "province", "county", "city", "town", "village", "municipality", "island", "islands",
-               "archipelago", "continent", "state_district", "district", "borough", "city_district", "territory", "peninsula",
-               "sea", "ocean", "bay", "strait", "lake", "mountain_range", "desert", "administrative", "locality", "hamlet", "suburb",
+               "archipelago", "continent", "state_district", "district", "borough", "city_district", "territory",
+               "administrative", "locality", "hamlet", "suburb",
                "quarter", "neighbourhood", "isolated_dwelling", "county_district", "metropolitan_area", "capital"}
+# natural features do not count in the game: no rivers, mountains, seas, oceans, lakes and so on, even when the map data files them under "place"
+NATURAL = {"sea", "ocean", "bay", "strait", "lake", "river", "stream", "water", "mountain", "mountain_range", "peak", "volcano", "glacier",
+           "desert", "valley", "cape", "peninsula", "reef", "beach", "forest", "wood", "wetland", "canal", "waterway", "natural"}
 _gate = asyncio.Lock()
 _last = 0.0
 
@@ -20,6 +23,8 @@ def parse_nominatim(key, res):
     for it in res or []:
         names = {norm(v) for v in (it.get("namedetails") or {}).values()} | {norm(it.get("name", ""))}
         kind = {it.get("type"), it.get("addresstype")}
+        if kind & NATURAL or it.get("category") in ("natural", "waterway"):
+            continue
         if key in names and (kind & PLACE_TYPES or it.get("category") in ("place", "boundary")):
             return True
     return False
@@ -28,6 +33,8 @@ def parse_nominatim(key, res):
 def parse_photon(key, data):
     for f in (data or {}).get("features", []):
         p = f.get("properties", {})
+        if {p.get("osm_value"), p.get("type")} & NATURAL or p.get("osm_key") in ("natural", "waterway"):
+            continue
         names = {norm(v) for k, v in p.items() if k == "name" or k.startswith("name:")} | {norm(p.get("name", ""))}
         if key in names and (p.get("osm_key") in ("place", "boundary") or p.get("type") in PLACE_TYPES or p.get("osm_value") in PLACE_TYPES):
             return True

@@ -28,4 +28,8 @@ assert not geo.parse_nominatim("samastipur", [{"name": "Samastipur Road", "type"
 assert geo.parse_photon("samastipur", {"features": [{"properties": {"name": "Samastipur", "osm_key": "place", "osm_value": "city", "type": "city"}}]})
 assert not geo.parse_photon("samastipur", {"features": [{"properties": {"name": "Samastipur Hotel", "osm_key": "tourism", "type": "house"}}]})
 assert not geo.parse_photon("samastipur", {"features": []})
+assert not geo.parse_nominatim("pacific ocean", [{"name": "Pacific Ocean", "type": "ocean", "category": "place", "namedetails": {"name": "Pacific Ocean"}}])
+assert not geo.parse_photon("danube", {"features": [{"properties": {"name": "Danube", "osm_key": "waterway", "osm_value": "river", "type": "other"}}]})
+assert not geo.parse_photon("everest", {"features": [{"properties": {"name": "Everest", "osm_key": "natural", "osm_value": "peak", "type": "other"}}]})
+assert geo.parse_photon("lagos", {"features": [{"properties": {"name": "Lagos", "osm_key": "place", "osm_value": "city", "type": "city"}}]})
 print("all rule tests passed")

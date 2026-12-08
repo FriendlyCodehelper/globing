@@ -244,12 +244,12 @@ class Accept(discord.ui.View):
 
 
 async def duel(ch, p1, p2):
-    """p2 = None means the bot plays. 30 seconds per move, a wrong place or a timeout loses. Returns the winner (user, or None for the bot)."""
+    """p2 = None means the bot plays. 20 seconds per move, a wrong place or a timeout loses. Returns the winner (user, or None for the bot)."""
     busy_channels.add(ch.id)
     used, letter, cur, order = set(), "", p1, [p1, p2]
     pool = dict(BUILTIN)
     try:
-        await ch.send(embed=emb("⚔️ Atlas duel", f"{p1.mention} starts. Type any place within **30 seconds**. A wrong or used place does not count, you can try again. Running out of time loses.", BLUE))
+        await ch.send(embed=emb("⚔️ Atlas duel", f"{p1.mention} starts. Type any place within **20 seconds**. A wrong or used place does not count, you can try again. Running out of time loses.", BLUE))
         while True:
             other = order[1] if cur is order[0] else order[0]
             if cur is None:                                   # the bot's turn
@@ -262,7 +262,7 @@ async def duel(ch, p1, p2):
                 await ch.send(embed=emb(f"🤖 {pick}", f"{other.mention}, next place starts with **{letter.upper()}**", BLUE))
                 cur = other
                 continue
-            end = asyncio.get_event_loop().time() + 30
+            end = asyncio.get_event_loop().time() + 20
             while True:
                 left = end - asyncio.get_event_loop().time()
                 try:
