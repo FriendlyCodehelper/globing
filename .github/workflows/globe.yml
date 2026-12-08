@@ -1,0 +1,27 @@
+name: Globe bot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/20 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: globe
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: bash ci/run.sh
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          OWNER_ID: ${{ secrets.OWNER_ID }}
+          DB_KEY: ${{ secrets.DB_KEY }}
+          GEO_USER_AGENT: ${{ vars.GEO_USER_AGENT }}
+          RUN_MINUTES: "335"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
