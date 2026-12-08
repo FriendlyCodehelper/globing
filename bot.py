@@ -95,7 +95,7 @@ async def say_to(m, text):
     """Reply to the message and remove the reply after 6 seconds. If Discord refuses a reply (the bot may lack the Read Message History
     permission), fall back to a normal message that mentions the player, and print the reason so it shows in the log."""
     try:
-        return await m.reply(text, delete_after=6, mention_author=False, fail_if_not_exists=False)
+        return await m.channel.send(text, reference=m.to_reference(fail_if_not_exists=False), mention_author=False, delete_after=6)
     except discord.HTTPException as e:
         print(f"reply failed ({e.status} {e.code}): {e.text}", flush=True)
     try:
