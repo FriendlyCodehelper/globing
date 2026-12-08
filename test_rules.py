@@ -22,4 +22,10 @@ assert rules.bot_pick("z", set(), rules.BUILTIN) in ("Zagreb", "Zambia", "Zimbab
 assert asyncio.run(geo.is_place("Kenya")) is True          # built in, no internet needed
 db.bump(1, 5, "moves"); db.bump(1, 5, "moves"); assert db.q("select moves from stats where guild=1 and user=5", one=True)["moves"] == 2
 db.h2h_add(7, 3); db.h2h_add(7, 3); db.h2h_add(3, 7); assert db.h2h_get(7, 3) == (2, 1) and db.h2h_get(3, 7) == (1, 2)
+# lookup answer parsing, with the shapes the two services return
+assert geo.parse_nominatim("samastipur", [{"name": "Samastipur", "type": "city", "category": "boundary", "namedetails": {"name": "Samastipur", "name:hi": "समस्तीपुर"}}])
+assert not geo.parse_nominatim("samastipur", [{"name": "Samastipur Road", "type": "residential", "category": "highway", "namedetails": {}}])
+assert geo.parse_photon("samastipur", {"features": [{"properties": {"name": "Samastipur", "osm_key": "place", "osm_value": "city", "type": "city"}}]})
+assert not geo.parse_photon("samastipur", {"features": [{"properties": {"name": "Samastipur Hotel", "osm_key": "tourism", "type": "house"}}]})
+assert not geo.parse_photon("samastipur", {"features": []})
 print("all rule tests passed")

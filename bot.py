@@ -44,7 +44,7 @@ async def setup_hook():
             await asyncio.sleep(mins * 60)
             print("RUN_MINUTES reached, stopping so the next run can take over")
             await bot.close()
-        bot.loop.create_task(stopper())
+        asyncio.create_task(stopper())
 
 
 @bot.event
