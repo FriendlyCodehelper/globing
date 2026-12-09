@@ -5,6 +5,7 @@ on:
     - cron: "*/20 * * * *"
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: globe
   cancel-in-progress: false
@@ -25,3 +26,10 @@ jobs:
           GEO_USER_AGENT: ${{ vars.GEO_USER_AGENT }}
           RUN_MINUTES: "335"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Scheduled runs on GitHub are often late or skipped, so each run starts the next one itself. It waits in the queue and begins
+      # the moment this run ends. It is skipped when you cancel the run by hand, so cancelling still stops the bot.
+      - name: Start the next run
+        if: success() || failure()
+        run: gh workflow run globe.yml --ref "${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
