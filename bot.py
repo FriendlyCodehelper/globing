@@ -115,6 +115,19 @@ async def refuse(m, why, letter):
            "twice": "You can't go twice in a row, let someone else play.", "unknown": "This place is invalid, I don't know it."}.get(why)
     if msg:
         await say_to(m, msg)
+    if why != "unverified":
+        asyncio.create_task(delete_later(m, 6))
+
+
+async def delete_later(m, secs):
+    """Remove the player's wrong message too (the bot needs the Manage Messages permission in the channel)."""
+    await asyncio.sleep(secs)
+    try:
+        await m.delete()
+    except discord.NotFound:
+        pass
+    except discord.HTTPException as e:
+        print(f"could not delete the wrong message ({e.status} {e.code}): give the bot Manage Messages in this channel", flush=True)
 
 
 # ------------------------------------------------------------------ setup and info

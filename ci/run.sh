@@ -13,6 +13,7 @@ save() {
     && git -c user.name=globe-bot -c user.email=globe-bot@users.noreply.github.com commit -qm "database snapshot" \
     && git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data) && echo "database saved" || echo "save failed"
 }
+START=$(date +%s)
 python bot.py & BOT=$!
 trap 'kill $BOT 2>/dev/null; wait $BOT 2>/dev/null; save; exit 0' TERM INT
 while kill -0 $BOT 2>/dev/null; do
@@ -20,3 +21,6 @@ while kill -0 $BOT 2>/dev/null; do
   kill -0 $BOT 2>/dev/null && save
 done
 save
+# if the bot stopped almost at once (for example a wrong token), wait before the next run is started so it cannot loop fast
+[ $(( $(date +%s) - START )) -lt 180 ] && sleep 120
+exit 0
